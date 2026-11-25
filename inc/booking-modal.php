@@ -19,12 +19,12 @@ $modal_artists = [];
 foreach (cf_artists(['limit' => 50, 'order' => 'fields.artistName']) as $artist) {
     $slug = wp_sanitize_key($artist['slug'] ?? $artist['name'] ?? '');
     $name = trim((string) ($artist['name'] ?? ''));
+    if ($slug === 'ashley') continue; // removed from the site
     if ($slug !== '' && $name !== '') $modal_artists[] = ['slug' => $slug, 'name' => $name];
 }
 if (empty($modal_artists)) {
     $modal_artists = [
         ['slug' => 'alex', 'name' => 'Alex'],
-        ['slug' => 'ashley', 'name' => 'Ashley'],
         ['slug' => 'dani-luz', 'name' => 'Dani Luz'],
         ['slug' => 'edwin', 'name' => 'Edwin'],
         ['slug' => 'ilay', 'name' => 'Ilay'],
@@ -1400,7 +1400,6 @@ if (empty($modal_artists)) {
                                             >
                                                 <option value="">— Select an artist —</option>
                                                                                                     <option value="alex" >Alex</option>
-                                                                                                    <option value="ashley" >Ashley</option>
                                                                                                     <option value="dani-luz" >Dani Luz</option>
                                                                                                     <option value="edwin" >Edwin</option>
                                                                                                     <option value="ilay" >Ilay</option>

@@ -12,7 +12,8 @@ $PAGE = [
 include __DIR__ . '/inc/head.php';
 include __DIR__ . '/inc/header.php';
 
-$artists = cf_artists(['limit' => 50, 'order' => 'fields.artistName']);
+// Public roster only (Resident, then Guest); Ashley and anyone else not listed are dropped.
+$artists = cf_roster_filter(cf_artists(['limit' => 50, 'order' => 'fields.artistName']));
 $artists_data = [];
 foreach ($artists as $artist) {
     if (!empty($artist['portfolio_images']) || !empty($artist['profile_picture'])) {
@@ -23,6 +24,7 @@ foreach ($artists as $artist) {
         $artists_data[] = [
             'name'      => $artist['name'],
             'slug'      => $artist['slug'],
+            'group'     => $artist['group'] ?? '',
             'bio'       => !empty($artist['bio']) ? $artist['bio'] : '',
             'cover_img' => $cover_img,
             'images'    => !empty($artist['portfolio_images']) ? $artist['portfolio_images'] : [],
@@ -44,6 +46,19 @@ $featured_works = [
     ['title' => 'Panda Tattoo 2', 'file' => 'Tatu-Panda-Tattoos-2-1.jpg', 'src' => 'Tatu-Panda-Tattoos-2-1-768x960.jpg', 'srcset' => ['Tatu-Panda-Tattoos-2-1-768x960.jpg 768w', 'Tatu-Panda-Tattoos-2-1-240x300.jpg 240w', 'Tatu-Panda-Tattoos-2-1-819x1024.jpg 819w', 'Tatu-Panda-Tattoos-2-1.jpg 1080w']],
     ['title' => 'Panda Tattoo 1', 'file' => 'Tatu-Panda-Tattoos-11-1.jpg', 'src' => 'Tatu-Panda-Tattoos-11-1-768x960.jpg', 'srcset' => ['Tatu-Panda-Tattoos-11-1-768x960.jpg 768w', 'Tatu-Panda-Tattoos-11-1-240x300.jpg 240w', 'Tatu-Panda-Tattoos-11-1-819x1024.jpg 819w', 'Tatu-Panda-Tattoos-11-1.jpg 1080w']],
 ];
+// Featured Work: the first two portfolio images from every artist on the roster. The local
+// Panda-only list above stays as the fallback when Contentful returns nothing.
+$cms_featured = [];
+foreach ($artists_data as $a) {
+    $n = 0;
+    foreach ($a['images'] as $img) {
+        if (empty($img['url'])) continue;
+        $n++;
+        $cms_featured[] = ['title' => $a['name'] . ' - Tattoo Artwork ' . $n, 'cms_url' => $img['url'], 'artist' => trim($a['name']), 'group' => $a['group']];
+        if ($n === 2) break;
+    }
+}
+if (!empty($cms_featured)) $featured_works = $cms_featured;
 $has_featured = !empty($featured_works);
 ?>
 
@@ -151,6 +166,28 @@ $has_featured = !empty($featured_works);
 
                 <div class="hd-artwork-grid">
                     <?php foreach ($featured_works as $work): ?>
+                        <?php if (isset($work['cms_url'])): ?>
+                            <?php
+                            $fw_full   = $contentful_image_url($work['cms_url'], ['w' => 2000, 'fit' => 'scale']);
+                            $fw_src    = $contentful_image_url($work['cms_url'], ['w' => 800, 'h' => 1000, 'fit' => 'thumb', 'f' => 'center']);
+                            $fw_srcset = implode(', ', array_map(
+                                fn ($w, $h) => $attr_url($contentful_image_url($work['cms_url'], ['w' => $w, 'h' => $h, 'fit' => 'thumb', 'f' => 'center'])) . ' ' . $w . 'w',
+                                [480, 768, 1200], [600, 960, 1500]
+                            ));
+                            ?>
+                            <a data-fancybox="gallery-featured" data-caption="<?= e('Work by ' . $work['artist']) ?>" href="<?= $attr_url($fw_full) ?>" class="hd-artwork-card" aria-label="<?= e($work['title']) ?>">
+                                <img src="<?= $attr_url($fw_src) ?>" srcset="<?= $fw_srcset ?>" sizes="(max-width: 600px) 50vw, (max-width: 1024px) 33vw, 25vw" alt="<?= e($work['title']) ?>" loading="lazy" decoding="async">
+                                <div class="hd-artwork-artist">
+                                    <span class="hd-artwork-artist-name"><?= e($work['artist']) ?></span>
+                                    <?php if ($work['group'] !== ''): ?><span class="hd-artwork-artist-role"><?= $work['group'] === 'guest' ? 'Guest Artist' : 'Resident Artist' ?></span><?php endif; ?>
+                                </div>
+                                <div class="hd-artwork-overlay">
+                                    <div class="hd-zoom-icon-badge">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+                                    </div>
+                                </div>
+                            </a>
+                        <?php else: ?>
                         <?php $srcset = implode(', ', array_map(static fn ($item) => url('/assets/img/' . $item), $work['srcset'])); ?>
                         <a data-fancybox="gallery-featured" href="<?= base_url() ?>/assets/img/<?= e($work['file']) ?>" class="hd-artwork-card" aria-label="<?= e($work['title']) ?>">
                             <img width="768" height="960" src="<?= base_url() ?>/assets/img/<?= e($work['src']) ?>" class="attachment-medium_large size-medium_large" alt="<?= e($work['title']) ?>" loading="lazy" decoding="async" sizes="auto, (max-width: 600px) 50vw, (max-width: 1024px) 33vw, 25vw" srcset="<?= e($srcset) ?>" />                            <div class="hd-artwork-overlay">
@@ -159,6 +196,7 @@ $has_featured = !empty($featured_works);
                                 </div>
                             </div>
                         </a>
+                        <?php endif; ?>
                     <?php endforeach; ?>
                 </div>
             </div>

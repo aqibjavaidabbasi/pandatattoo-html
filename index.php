@@ -32,6 +32,27 @@ $artists = cf_artists(['limit' => 50, 'order' => 'fields.artistName']);
 $active_artists = array_filter($artists, static function (array $artist): bool {
     return !empty($artist['profile_picture']) || !empty($artist['portfolio_images']);
 });
+// Public roster only (Resident, then Guest). Ashley and anyone else not on the list are dropped.
+$active_artists = cf_roster_filter($active_artists);
+$group_counts = ['resident' => 0, 'guest' => 0];
+foreach ($active_artists as $a) $group_counts[$a['group']]++;
+
+// Section 3 images: one portfolio image each from three different artists. Panda goes last so
+// the three are other artists' work; any slot with no CMS image keeps the original local file.
+$section_imgs = [
+    base_url() . '/assets/img/Tatu-Panda-Tattoos-2-1.jpg',
+    base_url() . '/assets/img/panda7.jpg',
+    base_url() . '/assets/img/panda9.jpg',
+];
+$pick = array_merge(
+    array_filter($active_artists, static fn (array $a): bool => $a['slug'] !== 'panda' && !empty($a['portfolio_images'])),
+    array_filter($active_artists, static fn (array $a): bool => $a['slug'] === 'panda' && !empty($a['portfolio_images']))
+);
+$pick = array_slice(array_values($pick), 0, 3);
+foreach ($pick as $i => $a) {
+    $section_imgs[$i] = $a['portfolio_images'][0]['url'];
+}
+
 $awards = json_decode((string) file_get_contents(__DIR__ . '/data/awards.json'), true) ?: [];
 
 // ponytail: studio hours hardcoded 11:00-21:00 daily, same as the footer line. Move to config if
@@ -158,6 +179,17 @@ For Those Who Only Accept the Best in Life
 
                         <!-- Artist Cards - Vertical Scroll Cards -->
                         <?php if (!empty($active_artists)): ?>
+                            <div class="hd-artists-right">
+                            <div class="hd-artist-group-tabs" role="tablist" aria-label="Artist group">
+                                <?php foreach (['resident' => 'Resident Artists', 'guest' => 'Guest Artists'] as $g => $label): ?>
+                                    <?php if ($group_counts[$g] > 0): ?>
+                                        <button type="button" role="tab" class="hd-artist-group-tab<?= $g === 'resident' ? ' is-active' : '' ?>" data-artist-group="<?= $g ?>" aria-selected="<?= $g === 'resident' ? 'true' : 'false' ?>">
+                                            <?= $label ?> <span class="hd-artist-group-count"><?= $group_counts[$g] ?></span>
+                                        </button>
+                                    <?php endif; ?>
+                                <?php endforeach; ?>
+                            </div>
+                            <noscript><style>.artist-vertical-card-link.is-group-hidden{display:block !important}</style></noscript>
                             <div class="artist-vertical-cards-wrap">
                                 <?php foreach ($active_artists as $artist): ?>
                                     <?php
@@ -171,7 +203,7 @@ For Those Who Only Accept the Best in Life
                                         continue;
                                     }
                                     ?>
-                                    <a href="<?= route('/gallery/#' . e($artist_slug)) ?>" class="artist-vertical-card-link">
+                                    <a href="<?= route('/gallery/#' . e($artist_slug)) ?>" class="artist-vertical-card-link<?= ($artist['group'] !== 'resident' && $group_counts['resident'] > 0) ? ' is-group-hidden' : '' ?>" data-artist-group="<?= e($artist['group']) ?>">
                                         <div class="artist-vertical-card">
                                             <div class="artist-vertical-image">
                                                 <img src="<?= eu($artist_img_url) ?>" alt="<?= e($artist_name) ?>" loading="lazy">
@@ -180,6 +212,7 @@ For Those Who Only Accept the Best in Life
                                         </div>
                                     </a>
                                 <?php endforeach; ?>
+                            </div>
                             </div>
                         <?php endif; ?>
                     </div>
@@ -195,9 +228,9 @@ For Those Who Only Accept the Best in Life
                                     <section class="section_3 service_education">
                     <div class="cmn_container">
                         <div class="content_wrap">
-                            <div class="service_content image_1"><img src="<?= base_url() ?>/assets/img/Tatu-Panda-Tattoos-2-1.jpg" alt="img"></div>
-                            <div class="service_content image_2"><img src="<?= base_url() ?>/assets/img/panda7.jpg" alt="img"></div>
-                            <div class="service_content image_3"><img src="<?= base_url() ?>/assets/img/panda9.jpg" alt="img"></div>
+                            <div class="service_content image_1"><img src="<?= eu($section_imgs[0]) ?>" alt="<?= e($pick[0]["name"] ?? "img") ?>"></div>
+                            <div class="service_content image_2"><img src="<?= eu($section_imgs[1]) ?>" alt="<?= e($pick[1]["name"] ?? "img") ?>"></div>
+                            <div class="service_content image_3"><img src="<?= eu($section_imgs[2]) ?>" alt="<?= e($pick[2]["name"] ?? "img") ?>"></div>
                         </div>
                     </div>
                 </section>
@@ -478,6 +511,21 @@ We can’t take this shit off. So we make it count.</p>
                 e.preventDefault();
                 const wrap = document.querySelector('.artist-vertical-cards-wrap');
                 if (wrap) wrap.scrollBy({ left: 320, behavior: 'smooth' });
+            });
+
+            // Resident / Guest tabs: show one group's cards at a time
+            $(document).on('click', '.hd-artist-group-tab', function () {
+                const group = this.getAttribute('data-artist-group');
+                document.querySelectorAll('.hd-artist-group-tab').forEach(function (t) {
+                    const on = t === this;
+                    t.classList.toggle('is-active', on);
+                    t.setAttribute('aria-selected', on ? 'true' : 'false');
+                }, this);
+                document.querySelectorAll('.artist-vertical-card-link[data-artist-group]').forEach(function (c) {
+                    c.classList.toggle('is-group-hidden', c.getAttribute('data-artist-group') !== group);
+                });
+                const wrap = document.querySelector('.artist-vertical-cards-wrap');
+                if (wrap) wrap.scrollLeft = 0;
             });
 
             // Horizontal wheel scroll on artist cards container on desktop

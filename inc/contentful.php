@@ -216,7 +216,6 @@ function cf_artist_by_id(string $entry_id): ?array {
  */
 function cf_artist_map(): array {
     return [
-        'ashley'   => '4HTZPxDL5FIlZPIWQYOtDA',
         'alex'     => '4cLACT6oSvUnR7fBdr3EUI',
         'panda'    => '1UCE5riOhbyXo9TSf7K9vH',
         'onyx'     => '6L3zJOoVqFSJfOoJYsmuuQ',
@@ -227,4 +226,40 @@ function cf_artist_map(): array {
         'nicole'   => '1Pk0S4ngOCop0Og3XikaQH',
         'isabela'  => '7miXQaRZAR4uIFyMsX0eJ',
     ];
+}
+
+/**
+ * Public roster, in display order. Artists are matched by slug (cf_sanitize_title of the
+ * Contentful artistName). Anyone not listed here (Ashley, Dani Luz, Josuel ...) is not shown
+ * on the home page or the gallery. To move or add an artist, edit these two lists.
+ */
+function cf_roster(): array {
+    return [
+        'resident' => ['anthony', 'ariana', 'david-waldo', 'edwin', 'ilay', 'onyx', 'panda', 'sophie'],
+        'guest'    => ['alex', 'ayasha', 'chris-nunez', 'isabela', 'nicole'],
+    ];
+}
+
+/** 'resident', 'guest', or null when the artist is not on the public roster. */
+function cf_roster_group(string $slug): ?string {
+    foreach (cf_roster() as $group => $slugs) {
+        if (in_array($slug, $slugs, true)) return $group;
+    }
+    return null;
+}
+
+/**
+ * Filters $artists down to the public roster, ordered resident-then-guest in roster order.
+ * Each returned artist gets a 'group' key.
+ */
+function cf_roster_filter(array $artists): array {
+    $by_slug = [];
+    foreach ($artists as $a) $by_slug[$a['slug'] ?? ''] = $a;
+    $out = [];
+    foreach (cf_roster() as $group => $slugs) {
+        foreach ($slugs as $slug) {
+            if (isset($by_slug[$slug])) $out[] = $by_slug[$slug] + ['group' => $group];
+        }
+    }
+    return $out;
 }
