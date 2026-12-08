@@ -2528,6 +2528,22 @@ if (empty($modal_artists)) {
         background: #333333 !important;
     }
 
+    /* Mobile fix: the overlay could end up taller than the visible area (iOS toolbars),
+       cropping the footer buttons with no way to reach them. Cap it to the small viewport
+       and let the overlay itself scroll as a fallback. */
+    .pt-body-overlay {
+        height: var(--pt-vh, 100svh) !important;
+        max-height: 100svh !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        touch-action: pan-y !important;
+    }
+
+    .pt-body-overlay .pt-svg-wrapper {
+        min-height: 220px !important;
+    }
+
     .pt-body-path {
         cursor: pointer;
         transition: all 0.2s;
