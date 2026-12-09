@@ -32,6 +32,30 @@ foreach ($artists as $artist) {
     }
 }
 
+// Ariana's portfolio order (client request): a balanced mix of placements and styles, studio /
+// behind-the-scenes shots near the end, her personal photo last. Contentful asset IDs; anything
+// not listed (e.g. a future upload) keeps its Contentful order, ahead of the closing photo.
+$portfolio_order = [
+    'ariana' => [
+        'lead' => ['3mESHKrfAbZ3BAqIDqWcHR', '2w6Ut475Bc5SUSQLFe84Ez', '2nu6OmAwx9KE6eLysTvGA0', '5vvLS7KCdQqERgFbEPgJxG',
+                   '3thxZyrFLs9XjxIgb524O9', '6gmUswrw7kHrI8RuMcXFNT', '37NAUe6FA7QtEhWt6ZSXcm', '3FJ2vPkIqdbbBbePOq44tx',
+                   '6TswDyeoUDXqlPpVEn7wxg', '4JQJIXfkTH5ZfxFlHgcQ5f', '1cCj2DtupdfPZ6XBzOyWBS', '5QmZf9WOg6iHbWKZYfTfdm',
+                   '6JUZq6f36C5kIgz5As92dX', '4cu89AiYdlXt2uKhceXEuc', '2P9saIE8XcLZbH2KOdDjyZ', '67gnvNJPLO7nqsqjfIhDGt',
+                   '4Z4vPtW2mL4RfG4iMI3dr3', '67gChvxFlG6WdwwKEBV4Ww', '2WbO7WWqNPdiX2RKEUM2JW', '5LnrjK8rHhYfHY8fs19c6h',
+                   '2A2tqaIKde4OKEBiMiwJt4', '7ajcPvIy6jQoyfTQRCD9nz', '7izygcAQ4L9sDlBpX7niwN'],
+        'last' => ['33eKL7c9LT5sCk0hyzFMfI'],
+    ],
+];
+foreach ($artists_data as &$ad) {
+    if (empty($portfolio_order[$ad['slug']])) continue;
+    $lead = array_flip($portfolio_order[$ad['slug']]['lead']);
+    $last = array_flip($portfolio_order[$ad['slug']]['last']);
+    $rank = static fn (array $img): int => isset($lead[$img['id'] ?? '']) ? $lead[$img['id']]
+        : (isset($last[$img['id'] ?? '']) ? 2000 + $last[$img['id']] : 1000);
+    usort($ad['images'], static fn ($a, $b) => $rank($a) <=> $rank($b)); // stable in PHP 8
+}
+unset($ad);
+
 $contentful_image_url = static function (string $url, array $params = []): string {
     if ($url === '') return '';
     $query = http_build_query(array_merge(['fm' => 'webp', 'q' => 80], $params));
