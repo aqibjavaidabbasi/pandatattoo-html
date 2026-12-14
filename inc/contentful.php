@@ -225,6 +225,12 @@ function cf_artist_map(): array {
         'sophie'   => '1rOSDfszUKQklCNUj6UZ5E',
         'nicole'   => '1Pk0S4ngOCop0Og3XikaQH',
         'isabela'  => '7miXQaRZAR4uIFyMsX0eJ',
+        'pauli'    => '6N09dxhEGS8KRb9Cxhvkoy',
+        'anthony'     => '49eKhWEKzQg9ihaVZnGlpW',
+        'ariana'      => '6lXsm6hFXwagHN3zVCOdP4',
+        'ayasha'      => '1ASZ2N1QdOGBD5vJZfNtwN',
+        'chris-nunez' => '5kYApkY63VRoKWYI191tx9',
+        'david-waldo' => 'BfiqOaB4uVJurIk4rnfY2',
     ];
 }
 
@@ -236,7 +242,7 @@ function cf_artist_map(): array {
 function cf_roster(): array {
     return [
         'resident' => ['anthony', 'ariana', 'david-waldo', 'edwin', 'ilay', 'onyx', 'panda', 'sophie'],
-        'guest'    => ['alex', 'ayasha', 'chris-nunez', 'isabela', 'nicole'],
+        'guest'    => ['alex', 'ayasha', 'chris-nunez', 'isabela', 'nicole', 'pauli'],
     ];
 }
 
