@@ -241,8 +241,8 @@ function cf_artist_map(): array {
  */
 function cf_roster(): array {
     return [
-        'resident' => ['anthony', 'ariana', 'david-waldo', 'edwin', 'ilay', 'onyx', 'panda', 'sophie'],
-        'guest'    => ['alex', 'ayasha', 'chris-nunez', 'isabela', 'nicole', 'pauli'],
+        'resident' => ['anthony', 'ariana', 'david-waldo', 'edwin', 'ilay', 'onyx', 'panda', 'pauli', 'sophie'],
+        'guest'    => ['alex', 'ayasha', 'chris-nunez', 'isabela', 'nicole'],
     ];
 }
 
